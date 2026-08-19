@@ -1,7 +1,7 @@
 ﻿"use client";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { formatCurrency } from "@ecom/utils";
-import { Store, Phone, MapPin, Clock, MessageCircle, ShoppingCart, Plus, Minus, X } from "lucide-react";
+import { Store, Phone, MapPin, Clock, MessageCircle, ShoppingCart, Plus, Minus, X, Mic, MicOff } from "lucide-react";
 
 type Product = {
   id: string; name: string; sellingPrice: number; mrp: number;
@@ -18,8 +18,124 @@ export default function HomePage({ categories, products, s }: {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ name: "", phone: "", address: "", note: "" });
   const [activeCategory, setActiveCategory] = useState<string>("all");
+  const [isListening, setIsListening] = useState(false);
+  const [voiceText, setVoiceText] = useState("");
+  const [voiceMsg, setVoiceMsg] = useState("");
+  const [showVoice, setShowVoice] = useState(false);
+  const recognitionRef = useRef<any>(null);
+  const synthRef = useRef<SpeechSynthesis | null>(null);
 
   const wa = "91" + (s.store_whatsapp || s.store_phone || "9876543210");
+
+  // Voice speak function
+  const speak = (text: string) => {
+    if (typeof window === "undefined") return;
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = "hi-IN";
+    utter.rate = 0.9;
+    utter.pitch = 1;
+    synth.speak(utter);
+  };
+
+  // Auto greet when page loads
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setShowVoice(true);
+      setVoiceMsg("Namaste! Mic button dabao aur apna order boliye 🎤");
+      speak(`Namaste! ${s.store_name || "hamare store"} mein aapka swagat hai! Mic button dabao aur apna order boliye.`);
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Process voice command
+  const processVoiceCommand = (text: string) => {
+    const lower = text.toLowerCase();
+    setVoiceText(text);
+
+    // Cart check
+    if (lower.includes("cart") || lower.includes("kart") || lower.includes("order")) {
+      setShowCart(true);
+      setVoiceMsg("Cart khul gayi! 🛒");
+      speak("Cart khul gayi!");
+      return;
+    }
+
+    // Total
+    if (lower.includes("total") || lower.includes("kitna")) {
+      const t = cart.reduce((s, i) => s + i.product.sellingPrice * i.qty, 0);
+      setVoiceMsg(`Total hai ${formatCurrency(t)} 💰`);
+      speak(`Aapka total ${t} rupaye hai`);
+      return;
+    }
+
+    // Search product
+    const matched = products.filter(p =>
+      lower.includes(p.name.toLowerCase()) ||
+      p.name.toLowerCase().split(" ").some(word => lower.includes(word) && word.length > 3)
+    );
+
+    if (matched.length > 0) {
+      matched.forEach(p => {
+        setCart(prev => {
+          const existing = prev.find(i => i.product.id === p.id);
+          if (existing) return prev.map(i => i.product.id === p.id ? { ...i, qty: i.qty + 1 } : i);
+          return [...prev, { product: p, qty: 1 }];
+        });
+      });
+      const names = matched.map(p => p.name).join(", ");
+      setVoiceMsg(`✅ Cart mein add hua: ${names}`);
+      speak(`${names} cart mein add ho gaya`);
+    } else {
+      setVoiceMsg(`❌ "${text}" nahi mila. Dobara boliye!`);
+      speak("Maafi chahta hoon, yeh product nahi mila. Dobara boliye.");
+    }
+  };
+
+  // Start voice recognition
+  const startVoice = () => {
+    if (typeof window === "undefined") return;
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setVoiceMsg("❌ Aapka browser voice support nahi karta. Chrome use karo!");
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = "hi-IN";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognitionRef.current = recognition;
+
+    recognition.onstart = () => {
+      setIsListening(true);
+      setVoiceMsg("🎤 Sun raha hoon... boliye!");
+    };
+
+    recognition.onresult = (event: any) => {
+      const text = event.results[0][0].transcript;
+      processVoiceCommand(text);
+    };
+
+    recognition.onerror = () => {
+      setIsListening(false);
+      setVoiceMsg("❌ Kuch error hua. Dobara try karo!");
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+    };
+
+    recognition.start();
+  };
+
+  const stopVoice = () => {
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+    }
+    setIsListening(false);
+  };
 
   const addToCart = (product: Product) => {
     setCart(prev => {
@@ -37,10 +153,7 @@ export default function HomePage({ categories, products, s }: {
   const total = cart.reduce((sum, i) => sum + i.product.sellingPrice * i.qty, 0);
   const totalItems = cart.reduce((sum, i) => sum + i.qty, 0);
 
-  const allCategories = [
-    { id: "all", name: "All" },
-    ...categories,
-  ];
+  const allCategories = [{ id: "all", name: "All" }, ...categories];
 
   const filteredProducts = activeCategory === "all"
     ? products
@@ -65,8 +178,44 @@ export default function HomePage({ categories, products, s }: {
 
   return (
     <div className="min-h-screen bg-gray-50">
+
+      {/* Voice Assistant Floating Button */}
+      <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-3">
+        {showVoice && voiceMsg && (
+          <div className="bg-white rounded-2xl shadow-xl p-3 max-w-xs border border-green-200">
+            <p className="text-sm text-gray-700">{voiceMsg}</p>
+            {voiceText && <p className="text-xs text-gray-400 mt-1">Suna: "{voiceText}"</p>}
+          </div>
+        )}
+        <button
+          onClick={() => {
+            setShowVoice(true);
+            if (isListening) stopVoice();
+            else startVoice();
+          }}
+          className={`w-16 h-16 rounded-full shadow-2xl flex items-center justify-center transition-all ${
+            isListening
+              ? "bg-red-500 animate-pulse scale-110"
+              : "bg-green-600 hover:bg-green-700"
+          }`}
+        >
+          {isListening
+            ? <MicOff className="h-7 w-7 text-white" />
+            : <Mic className="h-7 w-7 text-white" />
+          }
+        </button>
+        {isListening && (
+          <div className="flex gap-1 justify-center">
+            {[1,2,3,4,5].map(i => (
+              <div key={i} className="w-1 bg-red-500 rounded-full animate-bounce"
+                style={{ height: `${Math.random() * 20 + 10}px`, animationDelay: `${i * 0.1}s` }} />
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* Header */}
-      <header className="bg-green-600 text-white sticky top-0 z-50 shadow-lg">
+      <header className="bg-green-600 text-white sticky top-0 z-40 shadow-lg">
         <div className="container mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Store className="h-7 w-7" />
@@ -90,12 +239,16 @@ export default function HomePage({ categories, products, s }: {
       <section className="bg-green-600 text-white py-14 px-4 text-center">
         <h1 className="text-3xl font-bold mb-3">Fresh Groceries Delivered!</h1>
         <p className="text-green-100 mb-6">Best prices | Fresh stock | Fast delivery</p>
-        <button
-          onClick={() => setShowCart(true)}
-          className="inline-flex items-center gap-2 bg-white text-green-600 px-6 py-3 rounded-full font-bold text-lg hover:bg-green-50 shadow-lg"
-        >
-          <ShoppingCart className="h-5 w-5" />Order Now
-        </button>
+        <div className="flex gap-3 justify-center flex-wrap">
+          <button onClick={() => setShowCart(true)}
+            className="inline-flex items-center gap-2 bg-white text-green-600 px-6 py-3 rounded-full font-bold text-lg hover:bg-green-50 shadow-lg">
+            <ShoppingCart className="h-5 w-5" />Order Now
+          </button>
+          <button onClick={() => { setShowVoice(true); startVoice(); }}
+            className="inline-flex items-center gap-2 bg-green-500 text-white px-6 py-3 rounded-full font-bold text-lg hover:bg-green-400 shadow-lg border-2 border-white">
+            <Mic className="h-5 w-5" />Voice Order
+          </button>
+        </div>
       </section>
 
       {/* Store Info */}
@@ -107,6 +260,13 @@ export default function HomePage({ categories, products, s }: {
         </div>
       </section>
 
+      {/* Voice Guide Banner */}
+      <div className="bg-green-50 border-b border-green-200 py-2 px-4">
+        <p className="text-center text-sm text-green-700">
+          🎤 <strong>Voice Order:</strong> Mic button dabao aur boliye — "Maggi chahiye" ya "Sugar add karo"
+        </p>
+      </div>
+
       {/* Categories */}
       <section className="py-8 px-4 container mx-auto">
         <h2 className="text-xl font-bold mb-4">Shop by Category</h2>
@@ -115,25 +275,13 @@ export default function HomePage({ categories, products, s }: {
             const isAll = cat.id === "all";
             const isActive = activeCategory === (isAll ? "all" : cat.name);
             return (
-              <div
-                key={cat.id}
-                onClick={() => setActiveCategory(isAll ? "all" : cat.name)}
+              <div key={cat.id} onClick={() => setActiveCategory(isAll ? "all" : cat.name)}
                 className={`flex flex-col items-center p-4 rounded-2xl shadow-sm border cursor-pointer transition-all
-                  ${isActive
-                    ? "bg-green-600 border-green-600 shadow-lg scale-105 text-white"
-                    : "bg-white border-gray-100 hover:shadow-lg hover:border-green-300"
-                  }`}
-              >
-                <span className="text-3xl mb-2">
-                  {isAll ? "🏪" : emojis[(i - 1) % emojis.length]}
-                </span>
-                <span className={`text-xs font-semibold text-center ${isActive ? "text-white" : "text-gray-700"}`}>
-                  {cat.name}
-                </span>
+                  ${isActive ? "bg-green-600 border-green-600 shadow-lg scale-105 text-white" : "bg-white border-gray-100 hover:shadow-lg hover:border-green-300"}`}>
+                <span className="text-3xl mb-2">{isAll ? "🏪" : emojis[(i - 1) % emojis.length]}</span>
+                <span className={`text-xs font-semibold text-center ${isActive ? "text-white" : "text-gray-700"}`}>{cat.name}</span>
                 {isActive && !isAll && (
-                  <span className="mt-1 text-xs bg-white text-green-600 rounded-full px-2 py-0.5 font-bold">
-                    {filteredProducts.length}
-                  </span>
+                  <span className="mt-1 text-xs bg-white text-green-600 rounded-full px-2 py-0.5 font-bold">{filteredProducts.length}</span>
                 )}
               </div>
             );
@@ -146,18 +294,14 @@ export default function HomePage({ categories, products, s }: {
         <div className="container mx-auto">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-bold">{activeCatLabel}</h2>
-            <span className="text-sm text-gray-500 bg-green-50 text-green-700 px-3 py-1 rounded-full font-semibold">
-              {filteredProducts.length} items
-            </span>
+            <span className="text-sm bg-green-50 text-green-700 px-3 py-1 rounded-full font-semibold">{filteredProducts.length} items</span>
           </div>
-
           {filteredProducts.length === 0 && (
             <div className="text-center py-16 text-gray-400">
               <p className="text-5xl mb-4">🔍</p>
               <p className="text-lg font-medium">Is category mein koi product nahi</p>
             </div>
           )}
-
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
             {filteredProducts.map(p => {
               const cartItem = cart.find(i => i.product.id === p.id);
@@ -196,9 +340,7 @@ export default function HomePage({ categories, products, s }: {
           <div className="flex-1 bg-black bg-opacity-50" onClick={() => setShowCart(false)} />
           <div className="w-full max-w-sm bg-white flex flex-col h-full shadow-2xl">
             <div className="flex items-center justify-between p-4 border-b bg-green-600 text-white">
-              <h2 className="text-lg font-bold flex items-center gap-2">
-                <ShoppingCart className="h-5 w-5" />Your Cart ({totalItems})
-              </h2>
+              <h2 className="text-lg font-bold flex items-center gap-2"><ShoppingCart className="h-5 w-5" />Your Cart ({totalItems})</h2>
               <button onClick={() => setShowCart(false)}><X className="h-6 w-6" /></button>
             </div>
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
@@ -206,15 +348,12 @@ export default function HomePage({ categories, products, s }: {
                 <div className="text-center py-12 text-gray-400">
                   <ShoppingCart className="h-12 w-12 mx-auto mb-3 opacity-30" />
                   <p>Cart khali hai!</p>
-                  <p className="text-sm mt-1">Products add karo</p>
+                  <p className="text-sm mt-1">Products add karo ya voice se order karo 🎤</p>
                 </div>
               ) : cart.map(item => (
                 <div key={item.product.id} className="flex items-center gap-3 bg-gray-50 rounded-xl p-3">
                   <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 bg-white">
-                    {item.product.image
-                      ? <img src={item.product.image} alt={item.product.name} className="w-full h-full object-cover" />
-                      : <span className="text-2xl flex items-center justify-center h-full">🛒</span>
-                    }
+                    {item.product.image ? <img src={item.product.image} alt={item.product.name} className="w-full h-full object-cover" /> : <span className="text-2xl flex items-center justify-center h-full">🛒</span>}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{item.product.name}</p>
@@ -235,10 +374,8 @@ export default function HomePage({ categories, products, s }: {
                   <span className="font-bold text-lg">Total:</span>
                   <span className="font-bold text-lg text-green-600">{formatCurrency(total)}</span>
                 </div>
-                <button
-                  onClick={() => { setShowCart(false); setShowForm(true); }}
-                  className="w-full bg-green-600 text-white py-3 rounded-xl font-bold text-lg flex items-center justify-center gap-2 hover:bg-green-700"
-                >
+                <button onClick={() => { setShowCart(false); setShowForm(true); }}
+                  className="w-full bg-green-600 text-white py-3 rounded-xl font-bold text-lg flex items-center justify-center gap-2 hover:bg-green-700">
                   <MessageCircle className="h-5 w-5" />Place Order
                 </button>
               </div>
@@ -263,16 +400,12 @@ export default function HomePage({ categories, products, s }: {
               <div className="bg-green-50 rounded-xl p-3">
                 <p className="text-sm font-bold text-green-700">Order Summary:</p>
                 {cart.map(i => (
-                  <p key={i.product.id} className="text-xs text-gray-600 mt-1">
-                    ▪ {i.product.name} x{i.qty} = {formatCurrency(i.product.sellingPrice * i.qty)}
-                  </p>
+                  <p key={i.product.id} className="text-xs text-gray-600 mt-1">▪ {i.product.name} x{i.qty} = {formatCurrency(i.product.sellingPrice * i.qty)}</p>
                 ))}
                 <p className="text-sm font-bold text-green-700 mt-2">Total: {formatCurrency(total)}</p>
               </div>
-              <button
-                onClick={sendOrder}
-                className="w-full bg-green-600 text-white py-3 rounded-xl font-bold text-lg flex items-center justify-center gap-2 hover:bg-green-700"
-              >
+              <button onClick={sendOrder}
+                className="w-full bg-green-600 text-white py-3 rounded-xl font-bold text-lg flex items-center justify-center gap-2 hover:bg-green-700">
                 <MessageCircle className="h-5 w-5" />Send Order on WhatsApp
               </button>
             </div>
@@ -286,7 +419,7 @@ export default function HomePage({ categories, products, s }: {
         <p className="text-gray-400">Phone: {s.store_phone}</p>
         <p className="text-gray-500 mt-4 text-sm">2026 All rights reserved</p>
         <p className="text-red-500 mt-4 text-sm">RAMKRUSHNA COMPUTER SERVICE</p>
-        <p className="text-white-500 mt-4 text-sm">Software Develop By Mr. Nitin Thakare Mo. No. 9975162329</p>
+        <p className="text-white mt-1 text-sm">Software Develop By Mr. Nitin Thakare Mo. No. 9975162329</p>
       </footer>
     </div>
   );
