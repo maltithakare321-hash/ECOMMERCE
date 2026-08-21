@@ -223,7 +223,7 @@ export default function HomePage({ categories, products, s }: {
       </div>
 
       {/* Header */}
-      <header className="bg-yellow-600 text-white sticky top-0 z-40 shadow-lg">
+      <header className="bg-yellow-300 text-white sticky top-0 z-40 shadow-lg">
         <div className="container mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Store className="h-7 w-7" />
@@ -231,7 +231,7 @@ export default function HomePage({ categories, products, s }: {
           </div>
           <button
             onClick={() => setShowCart(true)}
-            className="relative flex items-center gap-1 bg-white text-green-600 px-3 py-1.5 rounded-full font-medium text-sm"
+            className="relative flex items-center gap-1 bg-white text-green-300 px-3 py-1.5 rounded-full font-medium text-sm"
           >
             <ShoppingCart className="h-4 w-4" />Cart
             {totalItems > 0 && (
