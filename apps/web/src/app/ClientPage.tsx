@@ -50,48 +50,56 @@ export default function HomePage({ categories, products, s }: {
   }, []);
 
   // Process voice command
-  const processVoiceCommand = (text: string) => {
-    const lower = text.toLowerCase();
-    setVoiceText(text);
+ const processVoiceCommand = (text: string) => {
+  const lower = text.toLowerCase();
+  setVoiceText(text);
 
-    // Cart check
-    if (lower.includes("cart") || lower.includes("kart") || lower.includes("order")) {
-      setShowCart(true);
-      setVoiceMsg("Cart khul gayi! 🛒");
-      speak("Cart khul gayi!");
-      return;
-    }
+  if (lower.includes("cart") || lower.includes("kart") || lower.includes("order")) {
+    setShowCart(true);
+    setVoiceMsg("Cart khul gayi! 🛒");
+    speak("Cart khul gayi!");
+    return;
+  }
 
-    // Total
-    if (lower.includes("total") || lower.includes("kitna")) {
-      const t = cart.reduce((s, i) => s + i.product.sellingPrice * i.qty, 0);
-      setVoiceMsg(`Total hai ${formatCurrency(t)} 💰`);
-      speak(`Aapka total ${t} rupaye hai`);
-      return;
-    }
+  if (lower.includes("total") || lower.includes("kitna")) {
+    const t = cart.reduce((s, i) => s + i.product.sellingPrice * i.qty, 0);
+    setVoiceMsg(`Total hai ${formatCurrency(t)} 💰`);
+    speak(`Aapka total ${t} rupaye hai`);
+    return;
+  }
 
-    // Search product
-    const matched = products.filter(p =>
-      lower.includes(p.name.toLowerCase()) ||
-      p.name.toLowerCase().split(" ").some(word => lower.includes(word) && word.length > 3)
-    );
+  // Better product matching - score based
+  const scored = products.map(p => {
+    const pName = p.name.toLowerCase();
+    const pWords = pName.split(" ");
+    let score = 0;
+    
+    // Exact name match
+    if (lower.includes(pName)) score += 100;
+    
+    // Each word match
+    pWords.forEach(word => {
+      if (word.length > 3 && lower.includes(word)) score += word.length;
+    });
+    
+    return { product: p, score };
+  }).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
 
-    if (matched.length > 0) {
-      matched.forEach(p => {
-        setCart(prev => {
-          const existing = prev.find(i => i.product.id === p.id);
-          if (existing) return prev.map(i => i.product.id === p.id ? { ...i, qty: i.qty + 1 } : i);
-          return [...prev, { product: p, qty: 1 }];
-        });
-      });
-      const names = matched.map(p => p.name).join(", ");
-      setVoiceMsg(`✅ Cart mein add hua: ${names}`);
-      speak(`${names} cart mein add ho gaya`);
-    } else {
-      setVoiceMsg(`❌ "${text}" nahi mila. Dobara boliye!`);
-      speak("Maafi chahta hoon, yeh product nahi mila. Dobara boliye.");
-    }
-  };
+  // Only take top match
+  if (scored.length > 0) {
+    const best = scored[0].product;
+    setCart(prev => {
+      const existing = prev.find(i => i.product.id === best.id);
+      if (existing) return prev.map(i => i.product.id === best.id ? { ...i, qty: i.qty + 1 } : i);
+      return [...prev, { product: best, qty: 1 }];
+    });
+    setVoiceMsg(`✅ Cart mein add hua: ${best.name}`);
+    speak(`${best.name} cart mein add ho gaya`);
+  } else {
+    setVoiceMsg(`❌ "${text}" nahi mila. Dobara boliye!`);
+    speak("Maafi chahta hoon, yeh product nahi mila. Dobara boliye.");
+  }
+};
 
   // Start voice recognition
   const startVoice = () => {
