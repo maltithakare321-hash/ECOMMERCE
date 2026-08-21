@@ -223,7 +223,7 @@ export default function HomePage({ categories, products, s }: {
       </div>
 
       {/* Header */}
-      <header className="bg-yellow-400 text-white sticky top-0 z-40 shadow-lg">
+      <header className="bg-red-400 text-white sticky top-0 z-40 shadow-lg">
         <div className="container mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Store className="h-7 w-7" />
