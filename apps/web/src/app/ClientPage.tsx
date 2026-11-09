@@ -71,7 +71,6 @@ let lower = text.toLowerCase();
 Object.entries(hindiMap).forEach(([hi, en]) => {
   lower = lower.split(hi).join(" " + en + " ");
 });
-  const lower = text.toLowerCase();
   setVoiceText(text);
 
   if (lower.includes("cart") || lower.includes("kart") || lower.includes("order")) {
