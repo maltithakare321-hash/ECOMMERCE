@@ -73,6 +73,17 @@ export default function HomePage({ categories, products, s }: {
     const pName = p.name.toLowerCase();
     const pWords = pName.split(" ");
     let score = 0;
+
+   const scored = products.map(p => {
+  const pName = p.name.toLowerCase();
+  const pWords = pName.split(" ").filter(w => w.length >= 3);
+  let score = 0;
+  if (lower.includes(pName)) score += 100;
+  pWords.forEach(word => {
+    if (lower.includes(word)) score += word.length;
+  });
+  return { product: p, score };
+}).filter(x => x.score > 0).sort((a, b) => b.score - a.score); 
     
     // Exact name match
     if (lower.includes(pName)) score += 100;
