@@ -51,6 +51,26 @@ export default function HomePage({ categories, products, s }: {
 
   // Process voice command
  const processVoiceCommand = (text: string) => {
+  const hindiMap: Record<string, string> = {
+  "शुगर": "sugar", "चीनी": "sugar", "चीनि": "sugar", "cheeni": "sugar",
+  "दाल": "dal", "तूर": "toor", "तुअर": "toor", "मूंग": "moong", "मुंग": "moong",
+  "चाय": "tea", "टी": "tea", "गोल्ड": "gold", "टाटा": "tata",
+  "नमक": "salt", "साल्ट": "salt", "namak": "salt",
+  "आटा": "atta", "अटा": "atta", "आशीर्वाद": "aashirvaad", "आशिर्वाद": "aashirvaad",
+  "फॉर्च्यून": "fortune", "फार्च्यून": "fortune", "चक्की": "chakki",
+  "तेल": "oil", "ऑयल": "oil", "सनफ्लावर": "sunflower",
+  "घी": "ghee", "अमूल": "amul",
+  "चावल": "rice", "राइस": "rice", "बासमती": "basmati", "इंडिया": "india", "गेट": "gate",
+  "हल्दी": "turmeric", "एवरेस्ट": "everest", "मसाला": "masala", "गरम": "garam",
+  "पारले": "parle", "बिस्कुट": "biscuit", "ब्रिटानिया": "britannia", "गुड": "good", "डे": "day",
+  "कॉफी": "coffee", "नेस्काफे": "nescafe", "क्लासिक": "classic",
+  "एमडीएच": "mdh", "किलो": "kg",
+};
+
+let lower = text.toLowerCase();
+Object.entries(hindiMap).forEach(([hi, en]) => {
+  lower = lower.split(hi).join(" " + en + " ");
+});
   const lower = text.toLowerCase();
   setVoiceText(text);
 
