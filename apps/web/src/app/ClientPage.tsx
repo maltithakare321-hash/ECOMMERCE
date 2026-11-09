@@ -96,7 +96,7 @@ Object.entries(hindiMap).forEach(([hi, en]) => {
 
    const scored = products.map(p => {
   const pName = p.name.toLowerCase();
-  const pWords = pName.split(" ").filter(w => w.length >= 3);
+  const pWords = pName.split(/[\s\/()]+/).filter(w => w.length >= 2);
   let score = 0;
   if (lower.includes(pName)) score += 100;
   pWords.forEach(word => {
