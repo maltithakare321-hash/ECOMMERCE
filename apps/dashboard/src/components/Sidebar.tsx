@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@ecom/ui";
-import { LayoutDashboard, ShoppingCart, Package, Receipt, BookOpen, BarChart3, Settings, LogOut, Store, CreditCard, Menu, X, PackagePlus } from "lucide-react";
+import { LayoutDashboard, ShoppingCart, Package, Receipt, BookOpen, BarChart3, Settings, LogOut, Store, CreditCard, Menu, X, PackagePlus, Landmark } from "lucide-react";
 import { useState, useEffect } from "react";
 import toast from "react-hot-toast";
 
@@ -15,6 +15,7 @@ const nav = [
   { name: "Khata Book", href: "/dashboard/khata", icon: CreditCard },
   { name: "Daybook", href: "/dashboard/daybook", icon: BookOpen },
   { name: "Reports", href: "/dashboard/reports", icon: BarChart3 },
+  { name: "Accounts", href: "/dashboard/accounts", icon: Landmark },
   { name: "Purchase Entry", href: "/dashboard/purchase", icon: PackagePlus },
   { name: "Settings", href: "/dashboard/settings", icon: Settings },
 ];

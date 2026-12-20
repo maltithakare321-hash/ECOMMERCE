@@ -270,3 +270,25 @@ model DayBook {
   @@map("daybook")
 }
 
+model AccLedger {
+  id       String       @id @default(cuid())
+  name     String       @unique
+  type     String       // ASSET, LIABILITY, INCOME, EXPENSE
+  lines    AccVoucher[]
+  @@map("acc_ledgers")
+}
+
+model AccVoucher {
+  id        String    @id @default(cuid())
+  number    String    @unique
+  date      DateTime  @default(now())
+  type      String    // RECEIPT, PAYMENT, JOURNAL
+  ledgerId  String
+  ledger    AccLedger @relation(fields: [ledgerId], references: [id])
+  amount    Float
+  mode      String?   // CASH, UPI, BANK
+  narration String?
+  createdAt DateTime  @default(now())
+  @@index([date])
+  @@map("acc_vouchers")
+}
