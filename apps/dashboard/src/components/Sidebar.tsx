@@ -15,9 +15,9 @@ const nav = [
   { name: "Khata Book", href: "/dashboard/khata", icon: CreditCard },
   { name: "Daybook", href: "/dashboard/daybook", icon: BookOpen },
   { name: "Reports", href: "/dashboard/reports", icon: BarChart3 },
-  { name: "Accounts", href: "/dashboard/accounts", icon: Landmark },
   { name: "Purchase Entry", href: "/dashboard/purchase", icon: PackagePlus },
   { name: "Settings", href: "/dashboard/settings", icon: Settings },
+  { name: "Accounts Section", href: "/dashboard/accounts", icon: Landmark },
 ];
 
 export function Sidebar() {
