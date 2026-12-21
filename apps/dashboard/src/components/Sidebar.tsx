@@ -18,6 +18,7 @@ const nav = [
   { name: "Purchase Entry", href: "/dashboard/purchase", icon: PackagePlus },
   { name: "Settings", href: "/dashboard/settings", icon: Settings },
   { name: "Accounts", href: "/dashboard/accounts", icon: Landmark },
+  { name: "Ledgers", href: "/dashboard/ledgers", icon: Landmark },
   { name: "Billing Section", href: "/dashboard/billing-section", icon: Receipt },
   { name: "Accounts Section", href: "/dashboard/accounts-section", icon: Landmark },
   { name: "Account/Print", href: "/dashboard/account-print", icon: Landmark },
