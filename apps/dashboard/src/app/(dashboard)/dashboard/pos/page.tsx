@@ -4,12 +4,16 @@ import { Button, Input, Badge, Modal } from "@ecom/ui";
 import { formatCurrency, getWhatsAppLink, generateInvoiceMessage } from "@ecom/utils";
 import { Search, Plus, Minus, Trash2, Barcode, User, Phone, ShoppingCart, Send, Banknote, Smartphone, CreditCard, X, Check, Package, Printer } from "lucide-react";
 import toast from "react-hot-toast";
+import { UpiPay } from "@/components/UpiPay";
 
 interface Product { id: string; name: string; sku: string; barcode?: string; sellingPrice: number; stock: number; unit: string; category: { name: string }; }
 interface CartItem { productId: string; name: string; qty: number; price: number; unit: string; stock: number; }
 interface KhataAcc { id: string; name: string; phone: string; currentBalance: number; creditLimit: number; }
 
 export default function POSPage() {
+  const [upiId, setUpiId] = useState("");
+  const [storeName, setStoreName] = useState("Store");
+
   const [products, setProducts] = useState<Product[]>([]);
   const [filtered, setFiltered] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
@@ -30,8 +34,14 @@ export default function POSPage() {
 
   const subtotal = cart.reduce((s, i) => s + i.qty * i.price, 0);
   const change = payMethod === "CASH" && received > subtotal ? received - subtotal : 0;
+  
+
 
   useEffect(() => {
+    fetch("/api/settings").then(r => r.json()).then(d => {
+    const g = (k: string) => d.settings?.find((x: any) => x.key === k)?.value || "";
+    setUpiId(g("store_upi_id")); setStoreName(g("store_name") || "Store");
+    });
     fetch("/api/products?limit=5000").then(r => r.json()).then(d => { setProducts(d.products||[]); setFiltered(d.products||[]); });
     fetch("/api/khata").then(r => r.json()).then(d => setKhatas(d.accounts||[]));
   }, []);
@@ -81,6 +91,9 @@ export default function POSPage() {
   };
 
   const clear = () => { setCart([]); setCName(""); setCPhone(""); setReceived(0); setSelKhata(null); setPayMethod("CASH"); };
+  {payMethod === "UPI" && (
+  <UpiPay upiId={upiId} name={storeName} amount={subtotal} note="POS Bill" />
+)}
 
   const processSale = async () => {
     if (!cart.length) { toast.error("Cart empty"); return; }

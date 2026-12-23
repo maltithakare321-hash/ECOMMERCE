@@ -5,7 +5,7 @@ import { Store, Phone, Mail, MapPin, Save, Lock } from "lucide-react";
 import toast from "react-hot-toast";
 
 export default function SettingsPage() {
-  const [s, setS] = useState({ store_name: "", store_phone: "", store_whatsapp: "", store_email: "", store_address: "", store_timing: "" });
+  const [s, setS] = useState({ store_name: "", store_phone: "", store_whatsapp: "", store_email: "", store_address: "", store_timing: "", store_upi_id: "" });
   const [saving, setSaving] = useState(false);
   const [pwd, setPwd] = useState({ current: "", newPwd: "", confirm: "" });
   const [pwdSaving, setPwdSaving] = useState(false);
@@ -58,7 +58,7 @@ export default function SettingsPage() {
         </div>
         <Input label="Email" icon={<Mail className="h-4 w-4" />} value={s.store_email} onChange={(e) => setS({...s, store_email: e.target.value})} />
         <Input label="Address" icon={<MapPin className="h-4 w-4" />} value={s.store_address} onChange={(e) => setS({...s, store_address: e.target.value})} />
-        <Input label="Timing" placeholder="8 AM - 10 PM" value={s.store_timing} onChange={(e) => setS({...s, store_timing: e.target.value})} />
+        <Input label="UPI ID" placeholder="dukan@ybl" value={s.store_upi_id} onChange={(e) => setS({...s, store_upi_id: e.target.value})} />
         <Button onClick={save} loading={saving} className="w-full"><Save className="h-4 w-4 mr-2" />Save Settings</Button>
       </CardContent></Card>
 

@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import { formatCurrency } from "@ecom/utils";
 import { Store, Phone, MapPin, Clock, MessageCircle, ShoppingCart, Plus, Minus, X, Mic, MicOff } from "lucide-react";
+import { UpiPay } from "./UpiPay";
 
 type Product = {
   id: string; name: string; sellingPrice: number; mrp: number;
@@ -16,7 +17,7 @@ export default function HomePage({ categories, products, s }: {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [showCart, setShowCart] = useState(false);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ name: "", phone: "", address: "", note: "" });
+  const [form, setForm] = useState({ name: "", phone: "", address: "", note: "", utr: "" });
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [isListening, setIsListening] = useState(false);
   const [voiceText, setVoiceText] = useState("");
@@ -209,7 +210,7 @@ Object.entries(hindiMap).forEach(([hi, en]) => {
     msg += `\n💰 *Total: ${formatCurrency(total)}*`;
     window.open(`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`, "_blank");
     setCart([]); setShowForm(false); setShowCart(false);
-    setForm({ name: "", phone: "", address: "", note: "" });
+    setForm({ name: "", phone: "", address: "", note: "", utr: "" });
   };
 
   const emojis = ["🌾","🍚","🫒","🌶","🍬","☕","🍪","🥛","🧴","🧹","🥤","🍜"];
@@ -437,6 +438,9 @@ Object.entries(hindiMap).forEach(([hi, en]) => {
               <textarea value={form.note} onChange={e => setForm({...form, note: e.target.value})} placeholder="Order note (optional)" rows={2} className="w-full border rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-green-500 resize-none" />
               <div className="bg-green-50 rounded-xl p-3">
                 <p className="text-sm font-bold text-green-700">Order Summary:</p>
+                <UpiPay upiId={s.store_upi_id} name={s.store_name || "Store"} amount={total} note="Online Order" />
+                <input value={form.utr} onChange={e => setForm({...form, utr: e.target.value})}
+   placeholder="UPI Transaction ID (payment ke baad)" className="w-full border rounded-xl px-4 py-3 text-sm" />
                 {cart.map(i => (
                   <p key={i.product.id} className="text-xs text-gray-600 mt-1">▪ {i.product.name} x{i.qty} = {formatCurrency(i.product.sellingPrice * i.qty)}</p>
                 ))}
@@ -444,6 +448,7 @@ Object.entries(hindiMap).forEach(([hi, en]) => {
               </div>
               <button onClick={sendOrder}
                 className="w-full bg-green-600 text-white py-3 rounded-xl font-bold text-lg flex items-center justify-center gap-2 hover:bg-green-700">
+                  if (form.utr) msg += `✅ *UPI Txn ID:* ${form.utr}\n`;
                 <MessageCircle className="h-5 w-5" />Send Order on WhatsApp
               </button>
             </div>
