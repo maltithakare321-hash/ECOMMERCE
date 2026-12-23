@@ -457,7 +457,7 @@ Object.entries(hindiMap).forEach(([hi, en]) => {
       )}
 
       <footer className="bg-gray-800 text-white py-8 px-4 text-center">
-        <p className="font-bold text-lg">{s.store_name || "My Grocery Store"}</p>
+        <p className="font-bold text-lg">{s.store_name }</p>
         <p className="text-gray-400 mt-1">{s.store_address}</p>
         <p className="text-gray-400">Phone: {s.store_phone}</p>
         <p className="text-gray-500 mt-4 text-sm">2026 All rights reserved</p>
@@ -467,3 +467,4 @@ Object.entries(hindiMap).forEach(([hi, en]) => {
     </div>
   );
 }
+// || "My Grocery Store"
