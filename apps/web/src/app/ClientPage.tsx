@@ -362,8 +362,9 @@ Object.entries(hindiMap).forEach(([hi, en]) => {
                       <button onClick={() => updateQty(p.id, cartItem.qty + 1)} className="bg-green-600 text-white rounded-lg w-8 h-8 flex items-center justify-center"><Plus className="h-4 w-4" /></button>
                     </div>
                   ) : (
-                    <button onClick={() => addToCart(p)} className="w-full bg-green-600 text-white py-2 rounded-xl text-sm font-medium hover:bg-green-700 flex items-center justify-center gap-1">
-                      <Plus className="h-4 w-4" />Add to Cart
+                    <button onClick={() => addToCart(p)} disabled={p.stock <= 0}
+                      className="w-full bg-green-600 text-white py-2 rounded-xl text-sm font-medium disabled:bg-gray-300 flex items-center justify-center gap-1">
+                      {p.stock <= 0 ? "Out of stock" : <><Plus className="h-4 w-4" />Add to Cart</>}
                     </button>
                   )}
                 </div>
